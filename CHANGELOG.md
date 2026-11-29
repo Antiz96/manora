@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v2.2.11](https://github.com/Antiz96/manora/releases/tag/v2.2.11) - 2026-11-29
+
+### Styling
+
+- *(README)* Typo fix ([#154](https://github.com/Antiz96/manora/pull/154)) - ([110f929](https://github.com/Antiz96/manora/commit/110f9296d5b1ba3760aa7aa72eabfeb6f8c3f1d4)) by @Antiz96
+
+### Miscellaneous
+
+- *(cli)* General refactoring ([#164](https://github.com/Antiz96/manora/pull/164)) - ([f07640f](https://github.com/Antiz96/manora/commit/f07640f8b0215394d22e630e309fd74caf5fbbd8)) by @Antiz96
+- *(deps)* Update Rust crate clap to 4.6.10 ([#163](https://github.com/Antiz96/manora/pull/163)) - ([161ff56](https://github.com/Antiz96/manora/commit/161ff5689e9aa3c081094de6a7e9a494fa6a77c0)) by @renovate[bot]
+- *(deps)* Update Rust crate anyhow to 1.0.105 ([#162](https://github.com/Antiz96/manora/pull/162)) - ([ddd5dfa](https://github.com/Antiz96/manora/commit/ddd5dfa892fecc9e520a0f01526a5309735bb0e3)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#161](https://github.com/Antiz96/manora/pull/161)) - ([db64fb8](https://github.com/Antiz96/manora/commit/db64fb88fe91ee37b78e91c0fd48e795ba6c91a8)) by @renovate[bot]
+- *(deps)* Update Rust crate clap to 4.6.9 ([#160](https://github.com/Antiz96/manora/pull/160)) - ([227a7a1](https://github.com/Antiz96/manora/commit/227a7a1d37307efe04b39ffc7240a6cf37dff613)) by @renovate[bot]
+- *(deps)* Update Rust crate clap to 4.6.8 ([#159](https://github.com/Antiz96/manora/pull/159)) - ([3d2a675](https://github.com/Antiz96/manora/commit/3d2a675e2a84b3735f278f91cdcf5564b5307657)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#158](https://github.com/Antiz96/manora/pull/158)) - ([797095c](https://github.com/Antiz96/manora/commit/797095c7d3f81ac0f59d860c0da0303c17152062)) by @renovate[bot]
+- *(deps)* Update Rust crate nix to 0.32.0 ([#157](https://github.com/Antiz96/manora/pull/157)) - ([64ad470](https://github.com/Antiz96/manora/commit/64ad470f22f59d5e10058b0ffd12ef5ef9ef92f0)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#156](https://github.com/Antiz96/manora/pull/156)) - ([0241e4e](https://github.com/Antiz96/manora/commit/0241e4e3227e350b0e33b5dee8273d945dd4d026)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#155](https://github.com/Antiz96/manora/pull/155)) - ([44334fc](https://github.com/Antiz96/manora/commit/44334fc2605e87c6d0cfea8b2f35ca9ee4e77b54)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#153](https://github.com/Antiz96/manora/pull/153)) - ([830a24f](https://github.com/Antiz96/manora/commit/830a24f42667318379967bfc65f825fc86006a94)) by @renovate[bot]
+- *(deps)* Lock file maintenance ([#152](https://github.com/Antiz96/manora/pull/152)) - ([4a6eb82](https://github.com/Antiz96/manora/commit/4a6eb82e3e7a7ee5867e22c0ee607b2b90129cab)) by @renovate[bot]
+- Logic refinement ([#165](https://github.com/Antiz96/manora/pull/165)) - ([2ab4554](https://github.com/Antiz96/manora/commit/2ab4554843d7ebe1a1141e5ce3bd63f042545536)) by @Antiz96
+
 ## [v2.2.10](https://github.com/Antiz96/manora/releases/tag/v2.2.10) - 2026-10-26
 
 ### Fixes
