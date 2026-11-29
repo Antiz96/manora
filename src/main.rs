@@ -1,64 +1,34 @@
 //! Manora - A simple CLI & TUI tool to display, download and save man pages as PDF files
 
-use clap::Parser;
+use clap::{CommandFactory, Parser};
 use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process;
 
+mod args;
 mod convert;
 mod download;
-mod help;
 mod menu;
 mod open;
 mod rundir;
-mod version;
-
-// Arguments definition
-#[derive(Parser)]
-#[command(
-    disable_help_flag = true,
-    disable_version_flag = true,
-    allow_hyphen_values = true
-)]
-struct Args {
-    #[arg(short = 'm', long)]
-    menu: bool,
-
-    #[arg(short = 's', long)]
-    save: bool,
-
-    #[arg(short = 'd', long)]
-    download: bool,
-
-    #[arg(short = 'h', long)]
-    help: bool,
-
-    #[arg(short = 'V', long)]
-    version: bool,
-
-    #[arg(value_name = "ARGS")]
-    pos_args: Vec<String>,
-}
 
 fn main() {
     // Parse arguments
-    let args = Args::parse();
-    let no_args = args.pos_args.is_empty()
-        && !args.menu
-        && !args.save
-        && !args.download
-        && !args.help
-        && !args.version;
+    let args = args::Args::parse();
+    let no_args = args.man_page.is_none() && args.file.is_none();
 
-    // Show help message if the -h / --help arg is passed
-    if args.help {
-        help::show_help();
+    // Generate shell completions if the `completion` subcommand is passed
+    if let Some(args::Commands::Completion { shell }) = args.command {
+        args::print_completions(shell, &mut args::Args::command());
         return;
     }
 
-    // Show name and version if the -V / --version arg is passed
-    if args.version {
-        version::show_version();
+    // Generate the man page if the `manual` subcommand is passed
+    if let Some(args::Commands::Manual) = args.command {
+        args::print_manual().unwrap_or_else(|error| {
+            eprintln!("Error: {error:?}");
+            process::exit(99);
+        });
         return;
     }
 
@@ -86,7 +56,7 @@ fn main() {
     if args.menu || no_args {
         let (selected_man_page, download_mode) = menu::show_menu().unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
-            process::exit(1);
+            process::exit(3);
         });
 
         // Return man page & download mode status (boolean) for later operations
@@ -99,17 +69,16 @@ fn main() {
     if args.download || menu_download_mode {
         // Set man page, inherited from the menu (download mode) or positional argument
         let selected_man_page = man_page.unwrap_or_else(|| {
-            args.pos_args.first().cloned().unwrap_or_else(|| {
-                eprintln!("Error: Missing man page\nTry 'manora --help' for more information");
-                process::exit(1);
-            })
+            // Just making the assumption visible
+            // In theory, we should never reach that expect() at that point
+            args.man_page.clone().expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument")
         });
 
         // Download man page from https://manned.org
         let selected_dl_man_page =
             download::download_man_page(&selected_man_page).unwrap_or_else(|error| {
                 eprintln!("Error: {error:?}");
-                process::exit(5);
+                process::exit(7);
             });
 
         // Return the selected man page & downloaded man page for later operations
@@ -121,40 +90,40 @@ fn main() {
     if args.save {
         // Set man page, inherited from previous definition or positional argument
         let selected_man_page = man_page.unwrap_or_else(|| {
-            args.pos_args.first().cloned().unwrap_or_else(|| {
-                eprintln!("Error: Missing man page\nTry 'manora --help' for more information");
-                process::exit(1);
-            })
+            // Just making the assumption visible
+            // In theory, we should never reach that expect() at that point
+            args.man_page.clone().expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument")
         });
 
         // Set destination file from positional argument or fallback to default filename
         let dest_file = args
-            .pos_args
-            .get(1)
-            .cloned()
-            .unwrap_or_else(|| format!("man_{selected_man_page}.pdf"));
+            .file
+            .unwrap_or_else(|| format!("man_{selected_man_page}.pdf").into());
 
         // Convert from string to Path
         let file_path = Path::new(&dest_file);
 
         // Ask confirmation to overwrite the destination file if it already exists
         if file_path.exists() {
-            print!("The {dest_file} file already exists\nOverwrite? [y/N] ");
+            print!(
+                "The {} file already exists\nOverwrite? [y/N] ",
+                dest_file.display()
+            );
             io::stdout().flush().unwrap_or_else(|error| {
                 eprintln!("Error: Can't flush stdout\n{error}");
-                process::exit(6);
+                process::exit(8);
             });
 
             let mut answer = String::new();
             io::stdin().read_line(&mut answer).unwrap_or_else(|error| {
                 eprintln!("Error: Can't read stdin\n{error}");
-                process::exit(6);
+                process::exit(8);
             });
 
             if matches!(answer.trim().to_lowercase().as_str(), "y" | "yes") {
                 println!();
             } else {
-                process::exit(6);
+                process::exit(8);
             }
         }
 
@@ -163,22 +132,12 @@ fn main() {
         dest_file_path = Some(file_path.to_path_buf());
     }
 
-    // Show error on invalid option
-    if args
-        .pos_args
-        .first()
-        .is_some_and(|arg| arg.starts_with('-'))
-    {
-        eprintln!("Error: Invalid option\nTry 'manora --help' for more information");
-        process::exit(1);
-    }
-
     // Set man page, inherited from previous definition or positional argument
     let man_page = man_page
-        .or_else(|| args.pos_args.first().cloned())
+        .or_else(|| args.man_page.clone())
         // Just making the assumption visible
         // In theory, we should never reach that expect() at that point
-        .expect("Error: Man page not set\nThe man page should be set from TUI menu or the first positional argument");
+        .expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument");
 
     // Set destination file path, inherited from previous definition (if we come from the -s /
     // --save arg) or set in runtime dir otherwise.
@@ -187,7 +146,7 @@ fn main() {
         // Needed to store the man page before opening it
         let run_dir = rundir::create_run_dir().unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
-            process::exit(4);
+            process::exit(6);
         });
 
         // Set the destination path to the runtime dir
@@ -208,13 +167,13 @@ fn main() {
                 print!("Would you like to try downloading it from https://manned.org? [Y/n] ");
                 io::stdout().flush().unwrap_or_else(|error| {
                     eprintln!("Error: Can't flush stdout\n{error}");
-                    process::exit(6);
+                    process::exit(8);
                 });
 
                 let mut answer = String::new();
                 io::stdin().read_line(&mut answer).unwrap_or_else(|error| {
                     eprintln!("Error: Can't read stdin\n{error}");
-                    process::exit(6);
+                    process::exit(8);
                 });
 
                 if matches!(answer.trim().to_lowercase().as_str(), "" | "y" | "yes") {
@@ -223,18 +182,18 @@ fn main() {
                     let selected_dl_man_page = download::download_man_page(&man_page)
                         .unwrap_or_else(|error| {
                             eprintln!("Error: {error:?}");
-                            process::exit(5);
+                            process::exit(7);
                         });
 
                     // Return downloaded man page for later operations
                     dl_man_page = Some(selected_dl_man_page);
                 } else {
-                    process::exit(6);
+                    process::exit(8);
                 }
             // For any other kind of error, return it and exit
             } else {
                 eprintln!("Error: {error:?}");
-                process::exit(3);
+                process::exit(5);
             }
         });
     }
@@ -246,7 +205,7 @@ fn main() {
         convert::convert_downloaded_man_page(&dl_man_page, &dest_file_path).unwrap_or_else(
             |error| {
                 eprintln!("Error: {error:?}");
-                process::exit(3);
+                process::exit(5);
             },
         );
     };
@@ -261,7 +220,7 @@ fn main() {
     } else {
         open::open_pdf_man_page(&dest_file_path).unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
-            process::exit(2);
+            process::exit(4);
         });
     }
 }
