@@ -2,7 +2,7 @@
 
 use clap::{CommandFactory, Parser};
 use std::io::{self, ErrorKind, Write};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process;
 
 mod args;
@@ -15,7 +15,7 @@ mod rundir;
 fn main() {
     // Parse arguments
     let args = args::Args::parse();
-    let no_args = args.man_page.is_none() && args.file.is_none();
+    let no_args = args.man_page.is_none();
 
     // Generate shell completions if the `completion` subcommand is passed
     if let Some(args::Commands::Completion { shell }) = args.command {
@@ -31,11 +31,6 @@ fn main() {
         });
         return;
     }
-
-    // Define empty (optional) and mutable man_page variable
-    // Will be set either from the menu or the first positional CLI argument
-    // Used later to track the selected man page
-    let mut man_page: Option<String> = None;
 
     // Initialize menu_download_mode variable
     // Used later to track if the man page has been selected from the "download" mode
@@ -53,26 +48,28 @@ fn main() {
     let mut dest_file_path: Option<PathBuf> = None;
 
     // Show TUI menu to choose man page if the -m / --menu arg (or no arg) is passed
-    if args.menu || no_args {
+    let man_page = if args.menu || no_args {
         let (selected_man_page, download_mode) = menu::show_menu().unwrap_or_else(|error| {
             eprintln!("Error: {error:?}");
             process::exit(3);
         });
 
         // Return man page & download mode status (boolean) for later operations
-        man_page = Some(selected_man_page);
         menu_download_mode = download_mode;
-    }
+        Some(selected_man_page)
+    } else {
+        // Set the man page if it was passed as a positional argument
+        args.man_page.clone()
+    };
 
     // Download man page from https://manned.org if the -d / --download arg is passed
     // or if the man page selection was made from the "download" mode in the TUI menu
     if args.download || menu_download_mode {
         // Set man page, inherited from the menu (download mode) or positional argument
-        let selected_man_page = man_page.unwrap_or_else(|| {
+        let selected_man_page = man_page.clone()
             // Just making the assumption visible
             // In theory, we should never reach that expect() at that point
-            args.man_page.clone().expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument")
-        });
+            .expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument");
 
         // Download man page from https://manned.org
         let selected_dl_man_page =
@@ -81,30 +78,25 @@ fn main() {
                 process::exit(7);
             });
 
-        // Return the selected man page & downloaded man page for later operations
-        man_page = Some(selected_man_page);
+        // Return downloaded man page for later operations
         dl_man_page = Some(selected_dl_man_page);
     }
 
     // Save the man page as a PDF file if the -s / --save arg is passed
     if args.save {
         // Set man page, inherited from previous definition or positional argument
-        let selected_man_page = man_page.unwrap_or_else(|| {
+        let selected_man_page = man_page.clone()
             // Just making the assumption visible
             // In theory, we should never reach that expect() at that point
-            args.man_page.clone().expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument")
-        });
+            .expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument");
 
         // Set destination file from positional argument or fallback to default filename
         let dest_file = args
             .file
             .unwrap_or_else(|| format!("man_{selected_man_page}.pdf").into());
 
-        // Convert from string to Path
-        let file_path = Path::new(&dest_file);
-
         // Ask confirmation to overwrite the destination file if it already exists
-        if file_path.exists() {
+        if dest_file.exists() {
             print!(
                 "The {} file already exists\nOverwrite? [y/N] ",
                 dest_file.display()
@@ -127,14 +119,12 @@ fn main() {
             }
         }
 
-        // Return the man page & destination file path for later operations
-        man_page = Some(selected_man_page);
-        dest_file_path = Some(file_path.to_path_buf());
+        // Return destination file path for later operations
+        dest_file_path = Some(dest_file);
     }
 
     // Set man page, inherited from previous definition or positional argument
     let man_page = man_page
-        .or_else(|| args.man_page.clone())
         // Just making the assumption visible
         // In theory, we should never reach that expect() at that point
         .expect("Error: Man page not set\nThe man page should have been selected from the menu or provided as an argument");
